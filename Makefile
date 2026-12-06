@@ -1,4 +1,5 @@
 PANDOC   := pandoc
+OPEN     ?= xdg-open
 DEFAULTS := defaults.yaml
 TEMPLATE := template.tex
 META     := meta.yaml
@@ -15,36 +16,43 @@ TEX := book.tex
 # - ignore lines starting with #
 # - prepend book/md/
 BOOK_PARTS := $(shell awk 'NF && $$1 !~ /^#/ { print "$(MDDIR)/" $$0 }' $(TOC))
+SETUP := $(DEFAULTS) $(TEMPLATE) $(META) fonts.tex images.tex images.lua
+PREVIEW_PDF := $(if $(wildcard $(BOOKDIR)),$(PDF),example.pdf)
 
-.PHONY: all pdf tex clean distclean rebuild view check vars parts
+.PHONY: all pdf open-pdf tex clean distclean rebuild view check vars parts
+.DELETE_ON_ERROR:
 
-all: pdf
+all: $(PREVIEW_PDF)
 
-pdf: $(PDF)
+pdf: $(PREVIEW_PDF)
+	$(OPEN) "$<"
+
+view open-pdf: pdf
 
 tex: $(TEX)
 
 parts:
 	@printf '%s\n' $(BOOK_PARTS)
 
-$(TEX): $(META) $(TOC) $(BOOK_PARTS) $(DEFAULTS) $(TEMPLATE)
+$(PDF): $(wildcard $(IMGDIR)/*)
+$(TEX) $(PDF): $(TOC) $(BOOK_PARTS) $(SETUP)
 	$(PANDOC) \
 		--defaults=$(DEFAULTS) \
 		--metadata-file=$(META) \
 		$(BOOK_PARTS) \
-		-o $@
+		-o "$@"
 
-$(PDF): $(META) $(TOC) $(BOOK_PARTS) $(DEFAULTS) $(TEMPLATE)
+example.pdf: README.md $(SETUP)
 	$(PANDOC) \
 		--defaults=$(DEFAULTS) \
 		--metadata-file=$(META) \
-		$(BOOK_PARTS) \
-		-o $@
+		--metadata='title=Obsidian to Book' --metadata='author=' \
+		"$<" -o "$@"
 
 rebuild: clean all
 
 clean:
-	rm -f $(PDF) $(TEX)
+	rm -f $(PDF) $(TEX) example.pdf
 
 distclean: clean
 	rm -rf $(BOOKDIR)
@@ -57,9 +65,6 @@ check:
 	test -f $(TEMPLATE)
 	test -d $(MDDIR)
 	test -d $(IMGDIR)
-
-view: $(PDF)
-	xdg-open $(PDF) 2>/dev/null
 
 vars:
 	@echo PANDOC=$(PANDOC)
