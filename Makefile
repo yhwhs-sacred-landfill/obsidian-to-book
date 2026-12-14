@@ -78,3 +78,7 @@ vars:
 	@echo PDF=$(PDF)
 	@echo TEX=$(TEX)
 	@echo BOOK_PARTS=$(BOOK_PARTS)
+
+
+.PHONY: db
+db: ; @cat -- README.md
